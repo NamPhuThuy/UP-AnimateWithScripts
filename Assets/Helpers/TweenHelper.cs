@@ -59,5 +59,17 @@ namespace NamPhuThuy.AnimateWithScripts
                 objTransform.gameObject.SetActive(false);
             });
         }
+        
+        public static Tween Wait1Second(Action onComplete) 
+        {
+            // DOTween: run `onComplete` after 1 second
+            return DOVirtual.DelayedCall(1f, () => onComplete?.Invoke(), ignoreTimeScale: false);
+        }
+        
+        public static Tween WaitSomeSeconds(float seconds, Action onComplete) 
+        {
+            // DOTween: run `onComplete` after `seconds`
+            return DOVirtual.DelayedCall(seconds, () => onComplete?.Invoke(), ignoreTimeScale: false);
+        }
     }
 }

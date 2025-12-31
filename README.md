@@ -33,18 +33,22 @@
 
 
 <!-- ABOUT THE PROJECT -->
-## About The Project
+# About The Project
 
 This is the short description about the project. Technologies, tools be used 
  :smile:
 
-### Features
+## Features
 
-#### Item Fly
+### Item Fly
 
-#### StatChangeText
+### StatChangeText
 
-#### PopupText
+### PopupText
+
+## Particle System
+
+
 
 
 ### Built With
@@ -53,17 +57,20 @@ This is the short description about the project. Technologies, tools be used
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<!-- HOW TO USE -->
-## HOW TO USE
+<!-- INSTALLATION -->
+## INSTALLATION
 
-Instructions to setup this project locally.
+### UNITY PACKAGE MANAGER
+- Step 1: From Unity Editor -> Window -> Package Management -> Package Manager
+- Step 2: Press the plus (+) icon in the top-left of Window
+- Step 3: Select **Install package from git URL** -> paste the <git-URL> (https://github.com/NamPhuThuy/UP-AnimateWithScripts.git) and choose Install
 
-### Prerequisites
 
-### Installation
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
+### THROUGH GIT
+- Step 1: Copy the <git-URL> (https://github.com/NamPhuThuy/UP-AnimateWithScripts.git)
+- Step 2: Open Git CLI and type: git install https://github.com/NamPhuThuy/UP-AnimateWithScripts.git
+- Step 3: Enter and wait
+- Step 4: Make sure you have install the package TextMeshProUGUI in the Unity Project
 
 
 <!-- USAGE EXAMPLES -->
@@ -106,7 +113,7 @@ Instructions to setup this project locally.
 
 
 <!-- Mock Up -->
-[product-screenshot]: images/avatar.png
+[product-screenshot]: images/avatar_510x540.png
 
 <!-- Tech Stack -->
 [Next.js]: https://img.shields.io/badge/next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white

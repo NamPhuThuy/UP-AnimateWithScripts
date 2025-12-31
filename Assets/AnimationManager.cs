@@ -3,6 +3,7 @@ Github: https://github.com/NamPhuThuy
 */
 
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace NamPhuThuy.AnimateWithScripts
@@ -10,7 +11,11 @@ namespace NamPhuThuy.AnimateWithScripts
     [DefaultExecutionOrder(-50)]
     public class AnimationManager : Singleton<AnimationManager>
     {
+        [Header("Components")]
         [SerializeField] private AnimationCatalog animationCatalog;
+        
+        [SerializeField] private TMP_FontAsset defaultFont;
+        public TMP_FontAsset DefaultFont => defaultFont;
         
         // type -> pooled objects
         private readonly Dictionary<AnimationType, Queue<AnimationBase>> _pool = new();
@@ -23,9 +28,9 @@ namespace NamPhuThuy.AnimateWithScripts
             base.Awake();
             PreloadAll();
             
-            DebugLogger.Log(message:$"anchored posi: {GetComponent<RectTransform>().anchoredPosition}");
+            /*DebugLogger.Log(message:$"anchored posi: {GetComponent<RectTransform>().anchoredPosition}");
             DebugLogger.Log(message:$"rect position: {GetComponent<RectTransform>().position}");
-            DebugLogger.Log(message:$"transform position: {transform.position}");
+            DebugLogger.Log(message:$"transform position: {transform.position}");*/
         }
 
         #endregion
@@ -77,7 +82,7 @@ namespace NamPhuThuy.AnimateWithScripts
             if (!animation) return;
             if (!_reverse.TryGetValue(animation, out var type)) return;
 
-            animation.StopImmediate();
+            animation.EndFast();
             animation.transform.SetParent(transform, false);
             animation.gameObject.SetActive(false);
             _pool[type].Enqueue(animation);
