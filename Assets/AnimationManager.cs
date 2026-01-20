@@ -26,7 +26,7 @@ namespace NamPhuThuy.AnimateWithScripts
         protected override void Awake()
         {
             base.Awake();
-            PreloadAll();
+            PreloadAnimations();
             
             /*DebugLogger.Log(message:$"anchored posi: {GetComponent<RectTransform>().anchoredPosition}");
             DebugLogger.Log(message:$"rect position: {GetComponent<RectTransform>().position}");
@@ -35,7 +35,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
         #endregion
 
-        void PreloadAll()
+        void PreloadAnimations()
         {
             if (!animationCatalog) return;
             foreach (var e in animationCatalog.entries)
@@ -68,7 +68,7 @@ namespace NamPhuThuy.AnimateWithScripts
             var entry = animationCatalog.GetEntry(type);
             if (entry == null || !entry.prefab)
             {
-                DebugLogger.LogWarning($"Missing VFX prefab for {type}"); 
+                DebugLogger.LogError($"Missing VFX prefab for {type}", context: this); 
                 return null;
             }
 
@@ -82,7 +82,6 @@ namespace NamPhuThuy.AnimateWithScripts
             if (!animation) return;
             if (!_reverse.TryGetValue(animation, out var type)) return;
 
-            animation.EndFast();
             animation.transform.SetParent(transform, false);
             animation.gameObject.SetActive(false);
             _pool[type].Enqueue(animation);
