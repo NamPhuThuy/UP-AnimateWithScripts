@@ -55,6 +55,7 @@ namespace NamPhuThuy.AnimateWithScripts
         public Vector3 CustomAnchoredPos;
         public Transform CustomParent;
         public float CustomScale;
+        public bool customEnableBackImage;
     }
 
     [Serializable]
@@ -66,10 +67,12 @@ namespace NamPhuThuy.AnimateWithScripts
         // Must have values
         public Sprite sprite;
         public Vector2 anchoredPos;
+        public bool isUseAnchoredPos;
         
         // Custom values
         public Color customFilterColor;
         public float customDuration;
+        public Vector2 customPosition;
     }
     
     [Serializable]
@@ -85,6 +88,7 @@ namespace NamPhuThuy.AnimateWithScripts
         public bool IsBold;
         public float Duration;
         public Color CustomColor;
+        public bool isUseAnchoredPos;
         
         public Vector2 RectTransformOffset;
         public Vector2 MoveDistance;
@@ -122,6 +126,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
         // Used when fromWorld == false
         public Vector2 anchoredPos;
+        public Vector3 eulerAngle;
 
         // Custom values
         // Optional custom parent (e.g., a specific canvas or UI layer)
@@ -130,6 +135,7 @@ namespace NamPhuThuy.AnimateWithScripts
         public Color customColor;
 
         public Texture customTexture;
+        
         // Optional behavior
         public bool ignoreTimeScale;
     }
@@ -148,6 +154,8 @@ namespace NamPhuThuy.AnimateWithScripts
 
         // Custom values
         public float customDuration;
+        public float customVerticalSize;
+        public float customDelay;
         public string customSortingLayer;
         public int customSortingOrder;
     }

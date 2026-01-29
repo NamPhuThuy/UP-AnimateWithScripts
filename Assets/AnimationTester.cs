@@ -2,7 +2,6 @@
 Github: https://github.com/NamPhuThuy
 */
 
-using Spine.Unity;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,10 +29,10 @@ namespace NamPhuThuy.AnimateWithScripts
         public Sprite[] itemSprites;
 
         [Header("SPINE CONTROL")] 
-        public SkeletonAnimation skeletonAnimation;
-        public SkeletonGraphic skeletonGraphic;
+        /*public SkeletonAnimation skeletonAnimation;
+        public SkeletonGraphic skeletonGraphic;*/
         public string animationName;
-        public Anim_SpineControl.SpineType spineType;
+        // public Anim_SpineControl.SpineType spineType;
 
         [Header("PARTICLE SYSTEM")] 
         public ParticleSystem particleSystem;
@@ -45,7 +44,7 @@ namespace NamPhuThuy.AnimateWithScripts
 #if UNITY_EDITOR
 
     [CustomEditor(typeof(AnimationTester))]
-    public class VFXTesterEditor : Editor
+    public class AnimationTesterEditor : Editor
     {
         private AnimationTester _script;
         private Texture2D frogIcon;
@@ -90,7 +89,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
             EditorGUILayout.Space(5);
 
-            ButtonPlayPopupText();
+            ButtonPopupText();
             ButtonPopupImage();
             ButtonPlayItemFly();
             ButtonStatChange();
@@ -107,7 +106,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
         #region VFX-Buttons
 
-        private void ButtonPlayPopupText()
+        private void ButtonPopupText()
         {
             if (GUILayout.Button(new GUIContent("Play Popup Text", frogIcon)))
             {
@@ -169,6 +168,7 @@ namespace NamPhuThuy.AnimateWithScripts
                     CustomColor = Color.yellow,
                     RectTransformOffset = Vector2.zero,
                     MoveDistance = new Vector2(0f, 30f),
+                    isUseAnchoredPos = false,
                     TargetObject = coinText.gameObject,
                 };
 
@@ -248,7 +248,7 @@ namespace NamPhuThuy.AnimateWithScripts
         
         private void ButtonSpineControl()
         {
-            if (GUILayout.Button(new GUIContent("Play Spine Control", frogIcon)))
+            /*if (GUILayout.Button(new GUIContent("Play Spine Control", frogIcon)))
             {
                 var args = new SpineControlArgs()
                 {
@@ -259,7 +259,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 };
 
                 AnimationManager.Ins.Play(args);
-            }
+            }*/
         }
 
         #endregion
