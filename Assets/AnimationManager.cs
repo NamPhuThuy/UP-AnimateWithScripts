@@ -14,9 +14,6 @@ namespace NamPhuThuy.AnimateWithScripts
         [Header("Components")]
         [SerializeField] private AnimationCatalog animationCatalog;
         
-        [SerializeField] private TMP_FontAsset defaultFont;
-        public TMP_FontAsset DefaultFont => defaultFont;
-        
         // type -> pooled objects
         private readonly Dictionary<AnimationType, Queue<AnimationBase>> _pool = new();
         private readonly Dictionary<AnimationBase, AnimationType> _reverse = new();
@@ -99,6 +96,22 @@ namespace NamPhuThuy.AnimateWithScripts
             animationBase.Play(args);
             
             return animationBase;
+        }
+
+        #endregion
+
+        #region Default Effects Calls
+
+        public void PlayBasicPopupText(string message)
+        {
+            var args = new ToastArgs
+            {
+                message = message,
+                customAnchoredPos = AnimationConst.UPPER_ANCHORED_POS,
+                textColor = Color.white,
+                customDuration = 0.5f,
+            };
+            Play(args);
         }
 
         #endregion
