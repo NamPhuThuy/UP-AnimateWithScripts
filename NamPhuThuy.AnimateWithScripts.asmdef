@@ -4,11 +4,7 @@
     "references": [
         "UnityEngine.UI",
         "Unity.TextMeshPro",
-        "NamPhuThuy.AnimateWithScripts.DOTween",
-        "NamPhuThuy.Common",
-        "NamPhuThuy.AnimateWithScripts.SpineCSharp",
-        "NamPhuThuy.AnimateWithScripts.SpineUnity",
-        "NamPhuThuy.AnimateWithScripts.PrimeTween"
+        "DOTween.Modules"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
