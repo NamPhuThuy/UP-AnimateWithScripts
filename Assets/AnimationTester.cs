@@ -28,12 +28,6 @@ namespace NamPhuThuy.AnimateWithScripts
         public int itemSpriteIndex = 0;
         public Sprite[] itemSprites;
 
-        [Header("SPINE CONTROL")] 
-        /*public SkeletonAnimation skeletonAnimation;
-        public SkeletonGraphic skeletonGraphic;*/
-        public string animationName;
-        // public Anim_SpineControl.SpineType spineType;
-
         #endregion
     }
 
@@ -97,12 +91,11 @@ namespace NamPhuThuy.AnimateWithScripts
             EditorGUILayout.Space(5);
 
             ButtonPopupText();
-            ButtonPopupImage();
+            ButtonToastImage();
             ButtonPlayItemFly();
             ButtonStatChange();
-            ButtonScreenShake();
             ButtonSpriteMotion();
-            ButtonSpineControl();
+            ButtonItemFlyWS();
 
             // Quick test all VFX types
             EditorGUILayout.Space(5);
@@ -129,20 +122,22 @@ namespace NamPhuThuy.AnimateWithScripts
             }
         }
         
-        private void ButtonPopupImage()
+        private void ButtonToastImage()
         {
-            if (GUILayout.Button(new GUIContent("Play Popup Image", frogIcon)))
+            if (GUILayout.Button(new GUIContent("Play Toast Image", frogIcon)))
             {
                 int randomIndex = Random.Range(0, _script.itemSprites.Length);
                 Vector2 randAnchoredPosi = new Vector2(Random.Range(-500f, 500f), Random.Range(-700f, 700f));
                 
-                var args = new PopupImageArgs()
+                var args = new ToastImageArgs
                 {
                     sprite = _script.itemSprites[randomIndex],
                     useScreenPercentage = _useScreenPercentage,
                     screenPercentage = _screenPercentage,
-                    anchoredPos = randAnchoredPosi, // Fallback
-                    isUseAnchoredPos = !_useScreenPercentage
+                    anchoredPos = randAnchoredPosi,
+                    isUseAnchoredPos = !_useScreenPercentage,
+                    customDuration = _testDuration,
+                    toastType = ToastType.FLASH
                 };
                 AnimationManager.Ins.Play(args);
             }
@@ -174,14 +169,14 @@ namespace NamPhuThuy.AnimateWithScripts
             void TurnOnStatChangeVFX(Transform coinText)
             {
                 DebugLogger.Log();
-                var args = new StatChangeTextArgs
+                var args = new ToastWorldSpaceArgs
                 {
-                    amount = testAmount / _script.itemAmount,
-                    customColor = Color.yellow,
-                    rectTransformOffset = Vector2.zero,
-                    moveDistance = new Vector2(0f, 30f),
-                    isUseAnchoredPos = false,
-                    targetObject = coinText.gameObject,
+                    message = $"+{testAmount / _script.itemAmount}",
+                    textColor = Color.yellow,
+                    targetTransform = coinText,
+                    worldPosition = coinText.position,
+                    customDuration = 0.5f,
+                    toastType = ToastType.FLASH
                 };
 
                 AnimationManager.Ins.Play(args);
@@ -190,36 +185,23 @@ namespace NamPhuThuy.AnimateWithScripts
 
         private void ButtonStatChange()
         {
-            if (GUILayout.Button(new GUIContent("Play State Change Text", frogIcon)))
+            if (GUILayout.Button(new GUIContent("Play Toast WorldSpace", frogIcon)))
             {
-                var coinPanel = _script.coinImage.transform;
-                var coinText = _script.coinText.transform;
+                var worldPos = _script.dummySprite != null 
+                    ? _script.dummySprite.position 
+                    : testPosition;
 
-                var args = new StatChangeTextArgs
+                var args = new ToastWorldSpaceArgs
                 {
-                    amount = 5,
-                    customColor = Color.yellow,
-                    rectTransformOffset = Vector2.zero,
-                    moveDistance = new Vector2(0f, 30f),
-                    targetObject = _script.dummyUGUI.gameObject,
-                    OnComplete = null
+                    message = testMessage,
+                    worldPosition = worldPos,
+                    textColor = Color.yellow,
+                    customDuration = _testDuration,
+                    customUpDistance = 1.0f,
+                    toastType = ToastType.FLASH
                 };
 
                 AnimationManager.Ins.Play(args);
-            }
-        }
-
-        private void ButtonScreenShake()
-        {
-            if (GUILayout.Button(new GUIContent("Play Screen Shake", frogIcon)))
-            {
-                AnimationManager.Ins.Play(new ScreenShakeArgs
-                {
-                    intensity = 0.5f,
-                    duration = 0.3f,
-                    shakeCurve = AnimationCurve.EaseInOut(0, 1, 1, 0),
-                    OnComplete = null
-                });
             }
         }
 
@@ -239,24 +221,32 @@ namespace NamPhuThuy.AnimateWithScripts
                 AnimationManager.Ins.Play(args);
             }
         }
-   
-        
-        private void ButtonSpineControl()
+
+        private void ButtonItemFlyWS()
         {
-            /*if (GUILayout.Button(new GUIContent("Play Spine Control", frogIcon)))
+            if (GUILayout.Button(new GUIContent("Play Item Fly WS", frogIcon)))
             {
-                var args = new SpineControlArgs()
+                var targetTransform = _script.dummySprite;
+                var startPos = isUseVFXManagerPos ? AnimationManager.Ins.transform.position : testPosition;
+
+                var args = new ItemFlyWSArgs
                 {
-                    skeletonAnimation = _script.skeletonAnimation,
-                    activeAnimName = _script.animationName,
-                    spineType = _script.spineType,
-                    OnComplete = null
+                    itemSprite = _script.itemSprites[_script.itemSpriteIndex],
+                    startWorldPosition = startPos,
+                    targetWorldPosition = targetTransform.position,
+                    targetTransform = targetTransform,
+                    itemAmount = _script.itemAmount,
+                    faceCamera = true,
+                    punchTarget = true,
+                    arcHeight = 2f,
+                    scatterRadius = 1f,
+                    OnItemArrive = () => DebugLogger.Log(message: "Item arrived!"),
+                    OnComplete = () => DebugLogger.Log(message: "All items arrived!")
                 };
 
                 AnimationManager.Ins.Play(args);
-            }*/
+            }
         }
-
         #endregion
     }
 #endif

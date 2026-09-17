@@ -24,6 +24,7 @@ namespace NamPhuThuy.AnimateWithScripts
         private const float SCALE_MAX = 1.2f;
         private const float SIZE_RANDOM_MIN = 1.1f;
         private const float SIZE_RANDOM_MAX = 1.3f;
+        private const string NUMBER_FORMAT = "{0}";
 
         [Header("Stats")]
         [SerializeField] private Vector3 targetPosition;
@@ -55,12 +56,23 @@ namespace NamPhuThuy.AnimateWithScripts
 
         #region Private Fields
 
-        private Tweener _shakeFakeResourceTextTween;
+        #region Target Punch Scale Management
+
+        private static readonly Dictionary<Transform, Vector3> s_OriginalScales = new();
+        private static readonly Dictionary<Transform, float> s_LastPunchTime = new();
+        private const float PUNCH_THROTTLE_INTERVAL = 0.05f;
+        private const float PUNCH_SCALE_MULTIPLIER = 0.15f;
+        private const float PUNCH_DURATION = 0.25f;
+
+        #endregion
+
         private readonly int _initialPoolSize = 8;
         private int _activeItemCount;
         private int _unitValue;
         private int _remainingItems;
         private float _spawnStepDelay;
+        private readonly List<Vector3[]> _pathBuffers = new();
+        private readonly List<Image> _itemImages = new();
         
         private bool IsHaveRealText => realResourceText != null;
         
@@ -85,7 +97,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 gameObject.SetActive(true);
                 SetValues();
                 KillTweens();
-                StartCoroutine(PlayAnim());
+                PlayAnim();
             }
         }
 
@@ -134,6 +146,8 @@ namespace NamPhuThuy.AnimateWithScripts
         private void CreatePool()
         {
             itemList = new List<RectTransform>(_initialPoolSize);
+            _pathBuffers.Capacity = _initialPoolSize;
+            _itemImages.Capacity = _initialPoolSize;
             EnsurePool(_initialPoolSize);
         }
 
@@ -143,50 +157,41 @@ namespace NamPhuThuy.AnimateWithScripts
             {
                 var item = Instantiate(itemPrefab, transform.position, Quaternion.identity).GetComponent<RectTransform>();
                 item.SetParent(itemContainer.transform, true);
-                item.GetComponent<Image>().SetNativeSize();
+                var image = item.GetComponent<Image>();
+                image.SetNativeSize();
                 item.gameObject.SetActive(false);
                 itemList.Add(item);
+                _itemImages.Add(image);
+            }
+
+            while (_itemImages.Count < itemList.Count)
+            {
+                _itemImages.Add(itemList[_itemImages.Count].GetComponent<Image>());
+            }
+
+            while (_pathBuffers.Count < itemList.Count)
+            {
+                _pathBuffers.Add(new Vector3[CURVE_POINT_COUNT]);
             }
         }
 
         #endregion
 
-        private IEnumerator PlayAnim()
+        private void PlayAnim()
         {
             int itemSizeX = itemSprite.texture.width;
-            bool isAllCoinSpawned = false;
 
             for (int i = 0; i < _activeItemCount; i++)
             {
-                SetupRewardItem(i, itemSizeX, () => isAllCoinSpawned = true, i == _activeItemCount - 1);
-            }
-
-            while (!isAllCoinSpawned)
-                yield return new WaitForSeconds(1f / 30);
-
-            AutoFindResourceDisplay();
-
-            if (IsHaveRealText)
-            {
-                realResourceText.gameObject.SetActive(false);
-                fakeResourceText.gameObject.SetActive(true);
-                fakeResourceText.text = prevValue.ToString();
-            }
-            
-
-            for (int i = 0; i < _activeItemCount; i++)
-            {
-                var curvePoints = GenerateCurvePoints(i);
-                AnimateRewardItem(i, curvePoints);
+                SetupRewardItem(i, itemSizeX);
             }
         }
 
-        // Change SetupRewardItem signature:
-        private void SetupRewardItem(int index, int itemSizeX, System.Action onLastItem, bool isLast)
+        private void SetupRewardItem(int index, int itemSizeX)
         {
             int randomSizeX = (int)(Random.Range(SIZE_RANDOM_MIN, SIZE_RANDOM_MAX) * itemSizeX);
             var reward = itemList[index];
-            Image image = reward.GetComponent<Image>();
+            var image = _itemImages[index];
 
             reward.gameObject.SetActive(true);
             image.SetSizeKeepRatioY(randomSizeX);
@@ -200,22 +205,39 @@ namespace NamPhuThuy.AnimateWithScripts
 
             var sequence = DOTween.Sequence();
             sequence.Append(reward.transform.DOScale(randomScale * 1.2f, 0.3f).SetEase(Ease.InOutSine));
-            sequence.Append(reward.transform.DOScale(randomScale, 0.2f).SetEase(Ease.InOutSine).OnComplete(() =>
+            sequence.Append(reward.transform.DOScale(randomScale, 0.2f).SetEase(Ease.InOutSine));
+
+            if (index == _activeItemCount - 1)
             {
-                if (isLast)
-                    onLastItem?.Invoke();
-            }));
+                sequence.OnComplete(OnAllCoinsSpawned);
+            }
         }
 
-        private void AnimateRewardItem(int index, Vector2[] curvePoints)
+        private void OnAllCoinsSpawned()
+        {
+            AutoFindResourceDisplay();
+
+            if (IsHaveRealText)
+            {
+                realResourceText.gameObject.SetActive(false);
+                fakeResourceText.gameObject.SetActive(true);
+                fakeResourceText.SetText(NUMBER_FORMAT, prevValue);
+            }
+
+            for (int i = 0; i < _activeItemCount; i++)
+            {
+                AnimateRewardItem(i);
+            }
+        }
+
+        private void AnimateRewardItem(int index)
         {
             var reward = itemList[index];
             var startPosition = reward.transform.position;
             var distance = targetPosition - startPosition;
 
-            var path = new Vector3[CURVE_POINT_COUNT];
-            for (int j = 0; j < CURVE_POINT_COUNT; j++)
-                path[j] = startPosition + new Vector3(curvePoints[j].x * distance.x, curvePoints[j].y * distance.y);
+            var path = _pathBuffers[index];
+            FillCurvePath(index, startPosition, distance, path);
 
             var randomBouncePosition = reward.localPosition - new Vector3(0, Random.Range(BOUNCE_MIN, BOUNCE_MAX), 0);
 
@@ -238,7 +260,7 @@ namespace NamPhuThuy.AnimateWithScripts
                         realResourceText.gameObject.SetActive(true);
                         fakeResourceText.gameObject.SetActive(false);
                         fakeResourceText.transform.SetParent(transform);
-                        realResourceText.text = $"{prevValue + totalAmount}";
+                        realResourceText.SetText(NUMBER_FORMAT, prevValue + totalAmount);
                     }
                     
                     try 
@@ -280,23 +302,49 @@ namespace NamPhuThuy.AnimateWithScripts
             if (IsHaveRealText)
             {
                 DebugLogger.Log(message:$"Update fake text: {prevValue + totalAmount - _remainingItems * _unitValue}");
-                fakeResourceText.text = $"{prevValue + totalAmount - _remainingItems * _unitValue}";
+                fakeResourceText.SetText(NUMBER_FORMAT, prevValue + totalAmount - _remainingItems * _unitValue);
             }
         }
 
         private void ApllyPunchEffect()
         {
             DebugLogger.Log();
-            if (targetInteractTransform == null) return; // Add null check here
+            if (targetInteractTransform == null) return;
 
-            if (_shakeFakeResourceTextTween != null && _shakeFakeResourceTextTween.IsActive())
+            float now = Time.time;
+            if (s_LastPunchTime.TryGetValue(targetInteractTransform, out float lastTime) && (now - lastTime) < PUNCH_THROTTLE_INTERVAL)
             {
-                _shakeFakeResourceTextTween.Kill();
+                return;
             }
-            targetInteractTransform.localScale = Vector3.one;
-            
-            // tweens.Add(targetInteractTransform.DOPunchScale(0.15f * Vector3.one, 0.3f));
-            _shakeFakeResourceTextTween = targetInteractTransform.DOPunchScale(0.15f * Vector3.one, 0.3f);
+            s_LastPunchTime[targetInteractTransform] = now;
+
+            if (!s_OriginalScales.TryGetValue(targetInteractTransform, out Vector3 baseScale))
+            {
+                baseScale = targetInteractTransform.localScale;
+                s_OriginalScales[targetInteractTransform] = baseScale;
+            }
+
+            targetInteractTransform.DOKill(false);
+            targetInteractTransform.localScale = baseScale;
+
+            targetInteractTransform.DOPunchScale(baseScale * PUNCH_SCALE_MULTIPLIER, PUNCH_DURATION, vibrato: 6, elasticity: 0.5f)
+                .SetTarget(targetInteractTransform)
+                .OnComplete(() =>
+                {
+                    if (targetInteractTransform != null)
+                    {
+                        targetInteractTransform.localScale = baseScale;
+                        s_OriginalScales.Remove(targetInteractTransform);
+                        s_LastPunchTime.Remove(targetInteractTransform);
+                    }
+                })
+                .OnKill(() =>
+                {
+                    if (targetInteractTransform != null)
+                    {
+                        targetInteractTransform.localScale = baseScale;
+                    }
+                });
         }
 
         private enum CurveType
@@ -309,14 +357,13 @@ namespace NamPhuThuy.AnimateWithScripts
             // BOUNCE = 5,
             /*ZIGZAG = 6,
             CIRCULAR = 7*/
+            COUNT
         }
         
-        private Vector2[] GenerateCurvePoints(int coinIndex)
+        private void FillCurvePath(int coinIndex, Vector3 startPosition, Vector3 distance, Vector3[] path)
         {
-            var points = new Vector2[CURVE_POINT_COUNT];
-    
             // Create different curve types based on coin index
-            CurveType curveType = (CurveType)(coinIndex % Enum.GetValues(typeof(CurveType)).Length);
+            CurveType curveType = (CurveType)(coinIndex % (int)CurveType.COUNT);
     
             for (int j = 0; j < CURVE_POINT_COUNT; j++)
             {
@@ -355,9 +402,8 @@ namespace NamPhuThuy.AnimateWithScripts
                 float randomOffset = Random.Range(-0.1f, 0.1f);
                 y = Mathf.Clamp01(y + randomOffset);
         
-                points[j] = new Vector2(x, y);
+                path[j] = new Vector3(startPosition.x + x * distance.x, startPosition.y + y * distance.y, startPosition.z);
             }
-            return points;
         }
 
         // Exponential saturation curve: y = maxY * (1 - e^(-k * x))

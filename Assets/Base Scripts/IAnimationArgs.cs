@@ -76,59 +76,62 @@ namespace NamPhuThuy.AnimateWithScripts
     }
 
     [Serializable]
-    public struct PopupImageArgs : IAnimationArgs
+    public struct ToastImageArgs : IAnimationArgs
     {
-        public AnimationType Type => AnimationType.POPUP_IMAGE;
+        public AnimationType Type => AnimationType.TOAST_IMAGE;
         public Action OnComplete { get; set; }
         
         // Must have values
         public Sprite sprite;
         
         // Positioning
-        public bool isUseAnchoredPos;
-        public Vector2 anchoredPos;
-        
         public bool useScreenPercentage;
         public Vector2 screenPercentage; // e.g., (50, 50) for center
-
-        // Custom values
-        public Color customFilterColor;
-        public float customDuration;
-        public Vector2 customPosition;
-    }
-    
-    [Serializable]
-    public struct StatChangeTextArgs : IAnimationArgs
-    {
-        public AnimationType Type => AnimationType.STAT_CHANGE_TEXT;
-        
-        // Events
-        public Action OnComplete { get; set; }
-
-        public int amount;
-        public string additionalIconText; // e.g., "%"
-        public bool isBold;
-        public float duration;
-        public Color customColor;
         public bool isUseAnchoredPos;
-        
-        public Vector2 rectTransformOffset;
-        public Vector2 moveDistance;
-        public GameObject targetObject;
-        
-        //Custom Values
-        public TMP_FontAsset customFont;
+        public Vector2 anchoredPos;
+        public Vector2 customPosition;
+        public Transform customParent;
+
+        // Custom styling & animation values
+        public ToastType toastType;
+        public Color customFilterColor;
+        public float customScale;
+        public float customDuration;
+        public bool isCustomUpDistance;
+        public float customUpDistance;
+        public bool isCustomHoldDuration;
+        public float customHoldDuration;
     }
     
     [Serializable]
-    public struct ScreenShakeArgs : IAnimationArgs
+    public struct ToastWorldSpaceArgs : IAnimationArgs
     {
-        public AnimationType Type => AnimationType.SCREEN_SHAKE;
+        public AnimationType Type => AnimationType.TOAST_WORLD_SPACE;
         public Action OnComplete { get; set; }
 
-        public float intensity;
-        public float duration;
-        public AnimationCurve shakeCurve;
+        // Must-have Values
+        public string message;
+        public Vector3 worldPosition;
+
+        // Target / Offset
+        public Transform targetTransform;
+        public Vector3 worldOffset;
+        public Camera customCamera;
+
+        // Styling
+        public Color textColor;
+        public TMP_FontAsset textFont;
+        public float textSize;
+
+        // Custom Values
+        public ToastType toastType;
+        public float customDuration;
+        public float customScale;
+        public bool isChangeColor;
+        public bool isCustomUpDistance;
+        public float customUpDistance;
+        public bool isCustomHoldDuration;
+        public float customHoldDuration;
     }
     
     [Serializable]
@@ -152,29 +155,35 @@ namespace NamPhuThuy.AnimateWithScripts
     }
 
     [Serializable]
-    public struct RewardProgressArgs : IAnimationArgs
+    public struct ItemFlyWSArgs : IAnimationArgs
     {
-        public AnimationType Type => AnimationType.SEGMENT_REWARD_PROGRESS;
+        public AnimationType Type => AnimationType.ITEM_FLY_WS;
+
+        // Events
         public Action OnComplete { get; set; }
-        public Action<int> OnSegmentComplete { get; set; }  // Callback with segment index
-        
-        // Must have values
-        public Sprite prizeSprite;
-        public int totalSegmentNum;
-        public int currentSegmentNum;
-        public int targetSegmentNum;
-        
-        // Option values
-        public string customMessage;
-        public Sprite customSegmentSprite;
-        public Sprite customBackgroundSprite;
-        public Sprite customEndpointSprite;
-        
-        // Animation settings
-        public float segmentFillDuration;
-        public float delayBetweenSegments;
-        public bool playSound;
-        public bool showParticles;
+        public Action OnItemArrive;
+
+        // Must-have values
+        public Sprite itemSprite;
+        public Vector3 startWorldPosition;
+        public Vector3 targetWorldPosition;
+        public Transform targetTransform; // if set, overrides targetWorldPosition each frame
+
+        // Spawn
+        public int itemAmount;
+
+        // Timing
+        public float totalDuration;       // total time from first spawn to last arrival
+        public float pathDuration;        // per-item flight duration along Bezier
+
+        // Visual
+        public float itemScale;           // world-space scale multiplier (0 = default 1)
+        public float scatterRadius;       // initial scatter radius (world meters)
+        public float arcHeight;           // Bezier arc height (world meters)
+        public bool faceCamera;
+        public Camera customCamera;
+
+        // Target punch
+        public bool punchTarget;
     }
-   
 }
