@@ -43,7 +43,9 @@ namespace NamPhuThuy.AnimateWithScripts
     {
         NONE = 0,
         FLASH = 1,
-        FLOAT = 2,
+        FLOAT_ALL = 2,
+        FLOAT_IN_MIDDLE = 3,
+        FLOAT = FLOAT_IN_MIDDLE,
     }
 
     [Serializable]
@@ -54,25 +56,48 @@ namespace NamPhuThuy.AnimateWithScripts
 
         // Must-have Values
         public string message;
-        public Color textColor; // default is (0f, 0f, 0f, 0f)
         public TMP_FontAsset textFont;
         
         // Custom Values
         public ToastType toastType;
-        public float customDuration;
-        public Vector3 customAnchoredPos;
+        public Sprite customBackground;
+        public float customScale;
+        public bool customEnableBackImage;
+        public float customUpDistance;
+        public float customHoldDuration;
+        
+        // New percentage-based positioning & sizing
+        public bool useScreenPercentage;
+        public Vector2 screenPercentage; // e.g., (50, 50) for center
+        public Vector2 backgroundSizePercent; // e.g., (0.8f, 0.1f) or (80, 10) for screen percentage
+    }
+
+    [Serializable]
+    public struct ToastStatArgs : IAnimationArgs
+    {
+        public AnimationType Type => AnimationType.TOAST_STAT;
+        public Action OnComplete { get; set; }
+
+        // Must-have / Stat Values
+        public Sprite iconSprite;
+        public Sprite customBackground;
+        public string statType;
+        public string statValue;
+        public Color textColor;
+        public TMP_FontAsset textFont;
+
+        // Custom Values
+        public ToastType toastType;
         public Transform customParent;
         public float customScale;
         public bool customEnableBackImage;
-        public bool isChangeColor;
-        public bool isCustomUpDistance;
         public float customUpDistance;
-        public bool isCustomHoldDuration;
         public float customHoldDuration;
-        
-        // New percentage-based positioning
+
+        // Positioning
         public bool useScreenPercentage;
-        public Vector2 screenPercentage; // e.g., (50, 50) for center
+        public Vector2 screenPercentage;
+        public Vector2 backgroundSizePercent;
     }
 
     [Serializable]

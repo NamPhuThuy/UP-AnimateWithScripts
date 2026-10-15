@@ -166,10 +166,9 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             var args = new ToastArgs
             {
+                toastType = ToastType.FLOAT_IN_MIDDLE,
                 message = message,
-                customAnchoredPos = AnimationConst.UPPER_ANCHORED_POS,
-                textColor = Color.white,
-                customDuration = duration,
+                screenPercentage = AnimationConst.BELOW_ANCHORED,
             };
             Play(args);
         }
@@ -194,6 +193,19 @@ namespace NamPhuThuy.AnimateWithScripts
                 useScreenPercentage = true,
                 screenPercentage = screenPercentage,
                 customDuration = duration,
+            };
+            Play(args);
+        }
+
+        public void PlayBasicToastStat(Sprite icon, string statType, string statValue, Color textColor = default, float duration = 0f, Sprite customBackground = null)
+        {
+            var args = new ToastStatArgs
+            {
+                iconSprite = icon,
+                customBackground = customBackground,
+                statType = statType,
+                statValue = statValue,
+                textColor = textColor != default ? textColor : Color.white,
             };
             Play(args);
         }
