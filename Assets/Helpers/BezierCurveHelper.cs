@@ -36,7 +36,58 @@ namespace NamPhuThuy.AnimateWithScripts
             float ttt = tt * t;
             return uuu * p0 + 3f * uu * t * p1 + 3f * u * tt * p2 + ttt * p3;
         }
-        
+
+        // --- Swerve path (sampled points for DOTween DOPath) ---
+
+        /// <summary>
+        /// Fills <paramref name="path"/> with points of a curve that leaves <paramref name="start"/>
+        /// heading <paramref name="swerveAngle"/> degrees away from the straight line to <paramref name="end"/>
+        /// (rotated around <paramref name="axis"/>), then bends back and reaches <paramref name="end"/>
+        /// moving straight at it.
+        /// It is a cubic Bezier: P1 sets the first, off-target leg, P2 sits on the straight line before the end,
+        /// so the first direction is the swerve and the last direction is the true one.
+        /// The start point itself is not written: DOPath starts from the object's current position.
+        /// The last point is always exactly <paramref name="end"/>.
+        /// </summary>
+        /// <param name="start">Position the object flies from.</param>
+        /// <param name="end">Target position.</param>
+        /// <param name="axis">Axis the first direction is rotated around (camera / canvas forward).</param>
+        /// <param name="swerveAngle">Signed angle in degrees between the first direction and the straight line.</param>
+        /// <param name="swerveLegRatio">Length of the off-target leg, as a part of the start-end distance.</param>
+        /// <param name="approachRatio">Length of the final straight approach, as a part of the start-end distance.</param>
+        /// <param name="path">Buffer to fill; its length is the number of sampled points.</param>
+        public static void FillSwervePath(Vector3 start, Vector3 end, Vector3 axis, float swerveAngle,
+            float swerveLegRatio, float approachRatio, Vector3[] path)
+        {
+            Vector3 toEnd = end - start;
+            float distance = toEnd.magnitude;
+            Vector3 direction = toEnd.normalized;
+            Vector3 swerveDirection = Quaternion.AngleAxis(swerveAngle, axis) * direction;
+
+            Vector3 p1 = start + swerveDirection * (distance * swerveLegRatio);
+            Vector3 p2 = end - direction * (distance * approachRatio);
+
+            int pointCount = path.Length;
+            for (int i = 0; i < pointCount; i++)
+            {
+                float t = (float)(i + 1) / pointCount;
+                path[i] = EvaluateCubic(start, p1, p2, end, t);
+            }
+
+            path[pointCount - 1] = end;
+        }
+
+        /// <summary>
+        /// Returns a random angle between <paramref name="minAngle"/> and <paramref name="maxAngle"/> degrees,
+        /// turned to the left or to the right at random (sign + or -).
+        /// </summary>
+        public static float GetRandomSideAngle(float minAngle, float maxAngle)
+        {
+            float angle = UnityEngine.Random.Range(minAngle, maxAngle);
+            bool turnLeft = UnityEngine.Random.Range(0, 2) == 0;
+            return turnLeft ? angle : -angle;
+        }
+
         /* EXAMPLE USAGE:
            Coroutine anim = BezierCurveHelper.AnimateQuadratic(
                     runner: this,

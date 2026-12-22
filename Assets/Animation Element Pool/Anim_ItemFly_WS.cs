@@ -16,7 +16,10 @@ namespace NamPhuThuy.AnimateWithScripts
         #region Constants
 
         private const int DEFAULT_POOL_SIZE = 8;
-        private const int CURVE_POINT_COUNT = 5;
+        // Number of sampled points on each item's flight path (enough for a smooth swerve curve)
+        private const int PATH_POINT_COUNT = 12;
+        // Scales t*t*(1-t)*(1-t) so the arc lift peaks at exactly arcHeight in the middle of the flight
+        private const float ARC_LIFT_PEAK_SCALE = 16f;
         private const float INITIAL_DELAY = 0.2f;
         private const float SCATTER_MIN = 0.8f;
         private const float SCATTER_MAX = 1.2f;
@@ -36,6 +39,16 @@ namespace NamPhuThuy.AnimateWithScripts
         [SerializeField] private float pathDuration = 0.4f;
         [SerializeField] private float scatterRadius = 1.0f;
         [SerializeField] private float arcHeight = 1.5f;
+
+        [Header("Swerve Path")]
+        [Tooltip("Smallest angle (degrees) between an item's first flight direction and the straight line to the target")]
+        [SerializeField] private float minSwerveAngle = 35f;
+        [Tooltip("Largest angle (degrees) between an item's first flight direction and the straight line to the target")]
+        [SerializeField] private float maxSwerveAngle = 45f;
+        [Tooltip("Length of the first, off-target leg, as a part of the start-target distance")]
+        [SerializeField] private float swerveLegRatio = 0.45f;
+        [Tooltip("Length of the final straight approach to the target, as a part of the start-target distance")]
+        [SerializeField] private float approachRatio = 0.25f;
 
         [Header("Components")]
         [SerializeField] private GameObject itemPrefab; // must have SpriteRenderer
@@ -194,7 +207,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 var t = go.transform;
                 _itemPool.Add(t);
                 _itemRenderers.Add(go.GetComponent<SpriteRenderer>());
-                _pathBuffers.Add(new Vector3[CURVE_POINT_COUNT]);
+                _pathBuffers.Add(new Vector3[PATH_POINT_COUNT]);
             }
         }
 
@@ -250,9 +263,9 @@ namespace NamPhuThuy.AnimateWithScripts
                 ? _currentArgs.targetTransform.position
                 : _currentArgs.targetWorldPosition;
 
-            // Build 3D Bezier path
+            // Swerve path: first 35-45 degrees off the target, then onto it
             var path = _pathBuffers[index];
-            FillCurvePath3D(index, startPos, endPos, height, path);
+            FillCurvePath3D(startPos, endPos, height, path);
 
             float delay = INITIAL_DELAY + _spawnStepDelay * index;
 
@@ -305,72 +318,31 @@ namespace NamPhuThuy.AnimateWithScripts
 
         #region Curve Generation
 
-        private enum CurveType
+        /// <summary>
+        /// Fills the flight path of one item: it first heads 35-45 degrees off the straight line to the target
+        /// (left or right as seen by the camera), then turns and flies straight at the target.
+        /// The arc lift rises and falls smoothly, so it changes neither the first nor the last direction.
+        /// </summary>
+        /// <param name="start">Position the item flies from.</param>
+        /// <param name="end">Target position.</param>
+        /// <param name="height">Highest lift (world units) in the middle of the flight.</param>
+        /// <param name="path">Buffer to fill; the last point is exactly <paramref name="end"/>.</param>
+        private void FillCurvePath3D(Vector3 start, Vector3 end, float height, Vector3[] path)
         {
-            EXPONENTIAL = 0,
-            SINE = 1,
-            PARABOLIC = 2,
-            LINEAR = 3,
-            LOGARITHMIC = 4,
-            COUNT
-        }
+            Camera cam = _currentArgs.customCamera ? _currentArgs.customCamera : GetCamera();
+            Vector3 swerveAxis = cam ? cam.transform.forward : Vector3.forward;
 
-        private void FillCurvePath3D(int itemIndex, Vector3 start, Vector3 end, float height, Vector3[] path)
-        {
-            CurveType curveType = (CurveType)(itemIndex % (int)CurveType.COUNT);
-            Vector3 distance = end - start;
+            float swerveAngle = BezierCurveHelper.GetRandomSideAngle(minSwerveAngle, maxSwerveAngle);
+            BezierCurveHelper.FillSwervePath(start, end, swerveAxis, swerveAngle, swerveLegRatio, approachRatio, path);
 
-            // Perpendicular up direction for the arc
-            Vector3 up = Vector3.up;
-
-            for (int j = 0; j < CURVE_POINT_COUNT; j++)
+            // Lift each point up: 0 at both ends (with zero slope there), arcHeight at the middle
+            int pointCount = path.Length;
+            for (int i = 0; i < pointCount - 1; i++)
             {
-                float t = (float)j / (CURVE_POINT_COUNT - 1);
-                float yFactor = 0f;
-
-                switch (curveType)
-                {
-                    case CurveType.EXPONENTIAL:
-                        yFactor = EvaluateSaturationCurve(t, 8f);
-                        break;
-                    case CurveType.SINE:
-                        yFactor = Mathf.Sin(t * Mathf.PI * 0.5f) * 1.2f;
-                        break;
-                    case CurveType.PARABOLIC:
-                        yFactor = t * t * 1.5f;
-                        break;
-                    case CurveType.LINEAR:
-                        yFactor = t;
-                        break;
-                    case CurveType.LOGARITHMIC:
-                        yFactor = Mathf.Log10(1 + 9 * t);
-                        break;
-                }
-
-                float randomOffset = Random.Range(-0.1f, 0.1f);
-                yFactor = Mathf.Clamp01(yFactor + randomOffset);
-
-                // Interpolate along the distance vector (X/Z), arc upward (Y)
-                Vector3 basePos = start + distance * t;
-
-                // Arc: parabola that peaks at midpoint
-                float arcFactor = 4f * t * (1f - t); // peaks at t=0.5 with value 1
-                Vector3 arcOffset = up * (height * arcFactor);
-
-                // Add lateral randomness proportional to scatter
-                float lateralRandom = Random.Range(-0.15f, 0.15f) * height;
-                Vector3 lateralOffset = Vector3.Cross(distance.normalized, up).normalized * lateralRandom;
-
-                path[j] = basePos + arcOffset + lateralOffset;
+                float t = (float)(i + 1) / pointCount;
+                float lift = ARC_LIFT_PEAK_SCALE * t * t * (1f - t) * (1f - t);
+                path[i] += Vector3.up * (height * lift);
             }
-
-            // Force last point exactly at target
-            path[CURVE_POINT_COUNT - 1] = end;
-        }
-
-        private float EvaluateSaturationCurve(float x, float k, float yMax = 1f)
-        {
-            return yMax * (1f - Mathf.Exp(-k * x));
         }
 
         #endregion

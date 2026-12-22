@@ -15,8 +15,8 @@ namespace NamPhuThuy.AnimateWithScripts
 {
     public class Anim_ItemFly : AnimationBase
     {
-        private const int CURVE_POINT_COUNT = 5;
-        private const float CURVE_STRENGTH = 8f;
+        // Number of sampled points on each item's flight path (enough for a smooth swerve curve)
+        private const int PATH_POINT_COUNT = 12;
         private const float INITIAL_DELAY = 0.2f;
         private const float BOUNCE_MIN = 100f;
         private const float BOUNCE_MAX = 200f;
@@ -34,7 +34,17 @@ namespace NamPhuThuy.AnimateWithScripts
         [SerializeField] private float totalVfxDuration = 1.6f;
         [SerializeField] private float bounceDuration = 0.3f;
         [SerializeField] private float pathDuration = 0.4f;
-        
+
+        [Header("Swerve Path")]
+        [Tooltip("Smallest angle (degrees) between an item's first flight direction and the straight line to the target")]
+        [SerializeField] private float minSwerveAngle = 35f;
+        [Tooltip("Largest angle (degrees) between an item's first flight direction and the straight line to the target")]
+        [SerializeField] private float maxSwerveAngle = 45f;
+        [Tooltip("Length of the first, off-target leg, as a part of the start-target distance")]
+        [SerializeField] private float swerveLegRatio = 0.45f;
+        [Tooltip("Length of the final straight approach to the target, as a part of the start-target distance")]
+        [SerializeField] private float approachRatio = 0.25f;
+
         [SerializeField] private ItemFlyArgs currentArgs;
 
         [Header("Native Components")]
@@ -183,7 +193,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
             while (_pathBuffers.Count < itemList.Count)
             {
-                _pathBuffers.Add(new Vector3[CURVE_POINT_COUNT]);
+                _pathBuffers.Add(new Vector3[PATH_POINT_COUNT]);
             }
         }
 
@@ -242,16 +252,23 @@ namespace NamPhuThuy.AnimateWithScripts
             }
         }
 
+        /// <summary>
+        /// Moves one item: a short bounce down, then the flight to the target, which first heads
+        /// 35-45 degrees off the target and then turns onto it.
+        /// </summary>
         private void AnimateRewardItem(int index)
         {
             var reward = itemList[index];
-            var startPosition = reward.transform.position;
-            var distance = targetPosition - startPosition;
-
-            var path = _pathBuffers[index];
-            FillCurvePath(index, startPosition, distance, path);
-
             var randomBouncePosition = reward.localPosition - new Vector3(0, Random.Range(BOUNCE_MIN, BOUNCE_MAX), 0);
+
+            // The flight starts where the bounce ends, so the path does not go back up to the spawn point
+            var startPosition = reward.parent.TransformPoint(randomBouncePosition);
+
+            // First heads 35-45 degrees off the target (left or right, in the canvas plane), then turns onto the target
+            var path = _pathBuffers[index];
+            float swerveAngle = BezierCurveHelper.GetRandomSideAngle(minSwerveAngle, maxSwerveAngle);
+            BezierCurveHelper.FillSwervePath(startPosition, targetPosition, itemContainer.transform.forward,
+                swerveAngle, swerveLegRatio, approachRatio, path);
 
             var seq = DOTween.Sequence();
             
@@ -357,71 +374,6 @@ namespace NamPhuThuy.AnimateWithScripts
                         targetInteractTransform.localScale = baseScale;
                     }
                 });
-        }
-
-        private enum CurveType
-        {
-            EXPONENTIAL = 0,
-            SINE = 1,
-            PARABOLIC = 2,
-            LINEAR = 3,
-            LOGARITHMIC = 4,
-            // BOUNCE = 5,
-            /*ZIGZAG = 6,
-            CIRCULAR = 7*/
-            COUNT
-        }
-        
-        private void FillCurvePath(int coinIndex, Vector3 startPosition, Vector3 distance, Vector3[] path)
-        {
-            // Create different curve types based on coin index
-            CurveType curveType = (CurveType)(coinIndex % (int)CurveType.COUNT);
-    
-            for (int j = 0; j < CURVE_POINT_COUNT; j++)
-            {
-                float x = (float)j / (CURVE_POINT_COUNT - 1);
-                float y = 0f;
-        
-                switch (curveType)
-                {
-                    case CurveType.EXPONENTIAL:
-                        y = EvaluateSaturationCurve(x, CURVE_STRENGTH);
-                        break;
-                    case CurveType.SINE:
-                        y = Mathf.Sin(x * Mathf.PI * 0.5f) * 1.2f; // Arc shape
-                        break;
-                    case CurveType.PARABOLIC:
-                        y = x * x * 1.5f; // Steeper at end
-                        break;
-                    case CurveType.LINEAR:
-                        y = x; // Straight line
-                        break;
-                    case CurveType.LOGARITHMIC:
-                        y = Mathf.Log10(1 + 9 * x); // log curve, starts slow, ends fast
-                        break;
-                    /*case CurveType.BOUNCE:
-                        y = Mathf.Abs(Mathf.Sin(3 * Mathf.PI * x)) * (1 - x); // bouncy effect
-                        break;
-                    case CurveType.ZIGZAG:
-                        y = (j % 2 == 0) ? 0.2f : 0.8f; // sharp zigzag
-                        break;
-                    case CurveType.CIRCULAR:
-                        y = 1 - Mathf.Sqrt(1 - x * x); // quarter circle
-                        break;*/
-                }
-        
-                // Add some randomness to each point
-                float randomOffset = Random.Range(-0.1f, 0.1f);
-                y = Mathf.Clamp01(y + randomOffset);
-        
-                path[j] = new Vector3(startPosition.x + x * distance.x, startPosition.y + y * distance.y, startPosition.z);
-            }
-        }
-
-        // Exponential saturation curve: y = maxY * (1 - e^(-k * x))
-        private float EvaluateSaturationCurve(float x, float k, float yMax = 1f)
-        {
-            return yMax * (1f - Mathf.Exp(-k * x));
         }
 
         private void AutoFindResourceDisplay()
