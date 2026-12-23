@@ -37,7 +37,7 @@ namespace NamPhuThuy.AnimateWithScripts
             return uuu * p0 + 3f * uu * t * p1 + 3f * u * tt * p2 + ttt * p3;
         }
 
-        // --- Swerve path (sampled points for DOTween DOPath) ---
+        // --- Swerve path (sampled points for CatmullRomPathHelper) ---
 
         /// <summary>
         /// Fills <paramref name="path"/> with points of a curve that leaves <paramref name="start"/>
@@ -46,7 +46,7 @@ namespace NamPhuThuy.AnimateWithScripts
         /// moving straight at it.
         /// It is a cubic Bezier: P1 sets the first, off-target leg, P2 sits on the straight line before the end,
         /// so the first direction is the swerve and the last direction is the true one.
-        /// The start point itself is not written: DOPath starts from the object's current position.
+        /// The start point itself is not written: CatmullRomPathHelper takes it as a separate argument.
         /// The last point is always exactly <paramref name="end"/>.
         /// </summary>
         /// <param name="start">Position the object flies from.</param>

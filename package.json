@@ -1,6 +1,6 @@
 {
     "name": "com.namphuthuy.animatewithscripts",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "displayName": "Animate With Scripts",
     "description": "Bunch of Scripts can be used to animate things in Unity",
     "unity": "2021.3",
@@ -15,9 +15,11 @@
         "particles",
         "animation",
         "tween",
+        "primetween",
         "tools"
     ],
     "dependencies": {
+        "com.kyrylokuzyk.primetween": "1.5.3",
         "com.unity.textmeshpro": "3.0.6",
         "com.unity.ugui": "1.0.0"
     },

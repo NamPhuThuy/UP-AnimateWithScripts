@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
+using PrimeTween;
 
 
 namespace NamPhuThuy.AnimateWithScripts
@@ -49,19 +49,19 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             DebugLogger.Log();
             // FIX: Kill existing sequence to prevent stacking animations if Play() is called multiple times
-            currentSequence?.Kill();
+            currentSequence.Stop();
 
             // Recompute here too: OnValidate skips it in Play Mode, so live multiplier edits would be ignored
             targetScale = originalScale * scaleMultiplier;
 
-            currentSequence = DOTween.Sequence();
-            currentSequence.AppendInterval(delayBeforeStart);
-            currentSequence.AppendCallback(CreateLoopSequence);
+            currentSequence = Sequence.Create();
+            if (delayBeforeStart > 0f) currentSequence.ChainDelay(delayBeforeStart);
+            currentSequence.ChainCallback(CreateLoopSequence, warnIfTargetDestroyed: false);
         }
 
         public override void Stop()
         {
-            currentSequence?.Kill();
+            currentSequence.Stop();
             transform.localScale = originalScale;
         }
 
@@ -88,11 +88,10 @@ namespace NamPhuThuy.AnimateWithScripts
             // Note: No need to kill currentSequence here if Play() handles it, 
             // but we overwrite the reference to the new loop sequence.
             
-            currentSequence = DOTween.Sequence();
-            currentSequence.Append(transform.DOScale(targetScale, time).SetEase(Ease.InOutSine));
-            currentSequence.Append(transform.DOScale(originalScale, time2).SetEase(Ease.InOutSine));
-            currentSequence.AppendInterval(delayBetweenLoops);
-            currentSequence.SetLoops(-1).SetUpdate(true);
+            currentSequence = Sequence.Create(cycles: -1, useUnscaledTime: true);
+            currentSequence.Chain(Tween.Scale(transform, targetScale, time, Ease.InOutSine));
+            currentSequence.Chain(Tween.Scale(transform, originalScale, time2, Ease.InOutSine));
+            if (delayBetweenLoops > 0f) currentSequence.ChainDelay(delayBetweenLoops);
         }
 
         #endregion

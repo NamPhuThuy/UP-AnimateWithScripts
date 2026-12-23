@@ -5,7 +5,7 @@ Github: https://github.com/NamPhuThuy/UP-AnimateWithScripts
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
+using PrimeTween;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -82,6 +82,7 @@ namespace NamPhuThuy.AnimateWithScripts
         private int _remainingItems;
         private float _spawnStepDelay;
         private readonly List<Vector3[]> _pathBuffers = new();
+        private readonly List<float[]> _lengthBuffers = new();
         private readonly List<Image> _itemImages = new();
         
         private bool IsHaveRealText => realResourceText != null;
@@ -169,6 +170,7 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             itemList = new List<RectTransform>(_initialPoolSize);
             _pathBuffers.Capacity = _initialPoolSize;
+            _lengthBuffers.Capacity = _initialPoolSize;
             _itemImages.Capacity = _initialPoolSize;
             EnsurePool(_initialPoolSize);
         }
@@ -194,6 +196,7 @@ namespace NamPhuThuy.AnimateWithScripts
             while (_pathBuffers.Count < itemList.Count)
             {
                 _pathBuffers.Add(new Vector3[PATH_POINT_COUNT]);
+                _lengthBuffers.Add(new float[CatmullRomPathHelper.GetLengthTableSize(PATH_POINT_COUNT)]);
             }
         }
 
@@ -225,13 +228,13 @@ namespace NamPhuThuy.AnimateWithScripts
 
             float randomScale = Random.Range(SCALE_MIN, SCALE_MAX);
 
-            var sequence = DOTween.Sequence();
-            sequence.Append(reward.transform.DOScale(randomScale * 1.2f, 0.3f).SetEase(Ease.InOutSine));
-            sequence.Append(reward.transform.DOScale(randomScale, 0.2f).SetEase(Ease.InOutSine));
+            var sequence = Sequence.Create();
+            sequence.Chain(Tween.Scale(reward, randomScale * 1.2f, 0.3f, Ease.InOutSine));
+            sequence.Chain(Tween.Scale(reward, randomScale, 0.2f, Ease.InOutSine));
 
             if (index == _activeItemCount - 1)
             {
-                sequence.OnComplete(OnAllCoinsSpawned);
+                sequence.OnComplete(OnAllCoinsSpawned, warnIfTargetDestroyed: false);
             }
         }
 
@@ -270,13 +273,20 @@ namespace NamPhuThuy.AnimateWithScripts
             BezierCurveHelper.FillSwervePath(startPosition, targetPosition, itemContainer.transform.forward,
                 swerveAngle, swerveLegRatio, approachRatio, path);
 
-            var seq = DOTween.Sequence();
+            var lengths = _lengthBuffers[index];
+            CatmullRomPathHelper.FillLengthTable(startPosition, path, lengths);
+
+            var seq = Sequence.Create();
             
             // Delay between items is dynamically spaced to keep total time constant:
             float delay = INITIAL_DELAY + _spawnStepDelay * index;
             
-            seq.Append(reward.transform.DOLocalMove(randomBouncePosition, 0.3f).SetDelay(delay).SetEase(Ease.InOutSine));
-            seq.Append(reward.transform.DOPath(path, pathDuration, PathType.CatmullRom).SetEase(Ease.InOutSine).OnComplete(() =>
+            seq.ChainDelay(delay);
+            seq.Chain(Tween.LocalPosition(reward, randomBouncePosition, 0.3f, Ease.InOutSine));
+            seq.Chain(Tween.Custom(reward, 0f, 1f, pathDuration,
+                (item, percent) => item.position = CatmullRomPathHelper.Evaluate(startPosition, path, lengths, percent),
+                Ease.InOutSine));
+            seq.OnComplete(() =>
             {
                 _remainingItems--;
                 // DebugLogger.Log(message:$"remain Items: {_remainingItems}");
@@ -321,7 +331,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 UpdateFakeResourceText();
 
                 reward.gameObject.SetActive(false);
-            }));
+            }, warnIfTargetDestroyed: false);
             
         }
 
@@ -353,11 +363,10 @@ namespace NamPhuThuy.AnimateWithScripts
                 s_OriginalScales[targetInteractTransform] = baseScale;
             }
 
-            targetInteractTransform.DOKill(false);
+            Tween.StopAll(onTarget: targetInteractTransform);
             targetInteractTransform.localScale = baseScale;
 
-            targetInteractTransform.DOPunchScale(baseScale * PUNCH_SCALE_MULTIPLIER, PUNCH_DURATION, vibrato: 6, elasticity: 0.5f)
-                .SetTarget(targetInteractTransform)
+            TweenHelper.PunchScaleOnce(targetInteractTransform, baseScale, baseScale * PUNCH_SCALE_MULTIPLIER, PUNCH_DURATION)
                 .OnComplete(() =>
                 {
                     if (targetInteractTransform != null)
@@ -366,14 +375,7 @@ namespace NamPhuThuy.AnimateWithScripts
                         s_OriginalScales.Remove(targetInteractTransform);
                         s_LastPunchTime.Remove(targetInteractTransform);
                     }
-                })
-                .OnKill(() =>
-                {
-                    if (targetInteractTransform != null)
-                    {
-                        targetInteractTransform.localScale = baseScale;
-                    }
-                });
+                }, warnIfTargetDestroyed: false);
         }
 
         private void AutoFindResourceDisplay()

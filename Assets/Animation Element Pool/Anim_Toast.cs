@@ -1,5 +1,5 @@
 using System;
-using DG.Tweening;
+using PrimeTween;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -61,8 +61,8 @@ namespace NamPhuThuy.AnimateWithScripts
 
         void OnDisable()
         {
-            _seq?.Kill(false);
-            _seq = null;
+            _seq.Stop();
+            _seq = default;
         }
 
         void Reset()
@@ -96,10 +96,10 @@ namespace NamPhuThuy.AnimateWithScripts
         public void HandleSpamClick()
         {
             KillTweens();
-            _seq?.Kill(false);
-            _seq = null;
-            _rectTransform.DOKill(false);
-            _canvasGroup.DOKill(false);
+            _seq.Stop();
+            _seq = default;
+            Tween.StopAll(onTarget: _rectTransform);
+            Tween.StopAll(onTarget: _canvasGroup);
         }
 
         protected override void SetValues()
@@ -141,7 +141,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
         protected override void ResetValues()
         {
-            _seq = null;
+            _seq = default;
             gameObject.SetActive(false);
             _canvasGroup.alpha = 0f;
             _parentCanvas = _defaultCanvas;
@@ -153,7 +153,7 @@ namespace NamPhuThuy.AnimateWithScripts
         #endregion
         private void PlayAnim()
         {
-            _seq?.Kill(false);
+            _seq.Stop();
 
             float holdTime = currentArgs.customHoldDuration > 0f ? currentArgs.customHoldDuration : _holdDuration;
 
@@ -183,19 +183,19 @@ namespace NamPhuThuy.AnimateWithScripts
             _rectTransform.localScale = Vector3.zero;
             _canvasGroup.alpha = 0f;
 
-            _seq = DOTween.Sequence().SetUpdate(ignoreTimeScale);
+            _seq = Sequence.Create(useUnscaledTime: ignoreTimeScale);
 
-            _seq.Append(_rectTransform.DOScale(1.1f * targetScale, 0.7f * _inDuration).SetEase(_inEase));
-            _seq.Join(_canvasGroup.DOFade(1f,  _inDuration).SetEase(_inEase));
-            _seq.Append(_rectTransform.DOScale(1f * targetScale, 0.3f * _inDuration).SetEase(_inEase));
+            _seq.Chain(Tween.Scale(_rectTransform, 1.1f * targetScale, 0.7f * _inDuration, _inEase));
+            _seq.Group(Tween.Alpha(_canvasGroup, 1f, _inDuration, _inEase));
+            _seq.Chain(Tween.Scale(_rectTransform, 1f * targetScale, 0.3f * _inDuration, _inEase));
             
-            if (holdTime > 0f) _seq.AppendInterval(holdTime);
+            if (holdTime > 0f) _seq.ChainDelay(holdTime);
             
-            _seq.Append(_rectTransform.DOAnchorPosY(_rectTransform.anchoredPosition.y + upDist, _inDuration).SetEase(_upEase));
-            _seq.Append(_rectTransform.DOScale(1.1f * targetScale, 0.3f * _outDuration).SetEase(_downEase));
-            _seq.Join(_canvasGroup.DOFade(0f, 0.7f * _outDuration));
-            _seq.Append(_rectTransform.DOScale(0, 0.7f * _outDuration).SetEase(_downEase));
-            _seq.OnComplete(OnAnimationComplete);
+            _seq.Chain(Tween.UIAnchoredPositionY(_rectTransform, _rectTransform.anchoredPosition.y + upDist, _inDuration, _upEase));
+            _seq.Chain(Tween.Scale(_rectTransform, 1.1f * targetScale, 0.3f * _outDuration, _downEase));
+            _seq.Group(Tween.Alpha(_canvasGroup, 0f, 0.7f * _outDuration));
+            _seq.Chain(Tween.Scale(_rectTransform, 0f, 0.7f * _outDuration, _downEase));
+            _seq.OnComplete(OnAnimationComplete, warnIfTargetDestroyed: false);
         }
 
         private void PlayFloatAllAnim(float holdTime, float upDist)
@@ -205,12 +205,12 @@ namespace NamPhuThuy.AnimateWithScripts
             _canvasGroup.alpha = 0f;
 
             float totalDuration = _inDuration + holdTime + _outDuration;
-            _seq = DOTween.Sequence().SetUpdate(ignoreTimeScale);
+            _seq = Sequence.Create(useUnscaledTime: ignoreTimeScale);
 
-            _seq.Append(_rectTransform.DOAnchorPosY(_rectTransform.anchoredPosition.y + upDist, totalDuration).SetEase(_upEase));
-            _seq.Insert(0f, _canvasGroup.DOFade(1f, _inDuration).SetEase(_inEase));
-            _seq.Insert(_inDuration + holdTime, _canvasGroup.DOFade(0f, _outDuration).SetEase(_downEase));
-            _seq.OnComplete(OnAnimationComplete);
+            _seq.Chain(Tween.UIAnchoredPositionY(_rectTransform, _rectTransform.anchoredPosition.y + upDist, totalDuration, _upEase));
+            _seq.Insert(0f, Tween.Alpha(_canvasGroup, 1f, _inDuration, _inEase));
+            _seq.Insert(_inDuration + holdTime, Tween.Alpha(_canvasGroup, 0f, _outDuration, _downEase));
+            _seq.OnComplete(OnAnimationComplete, warnIfTargetDestroyed: false);
         }
 
         private void PlayFloatInMiddleAnim(float holdTime, float upDist)
@@ -219,19 +219,19 @@ namespace NamPhuThuy.AnimateWithScripts
             _rectTransform.localScale = Vector3.one * targetScale;
             _canvasGroup.alpha = 0f;
 
-            _seq = DOTween.Sequence().SetUpdate(ignoreTimeScale);
+            _seq = Sequence.Create(useUnscaledTime: ignoreTimeScale);
 
-            _seq.Append(_canvasGroup.DOFade(1f, _inDuration).SetEase(_inEase));
+            _seq.Chain(Tween.Alpha(_canvasGroup, 1f, _inDuration, _inEase));
             if (holdTime > 0f)
             {
-                _seq.Append(_rectTransform.DOAnchorPosY(_rectTransform.anchoredPosition.y + upDist, holdTime).SetEase(_upEase));
+                _seq.Chain(Tween.UIAnchoredPositionY(_rectTransform, _rectTransform.anchoredPosition.y + upDist, holdTime, _upEase));
             }
             else
             {
-                _seq.Append(_rectTransform.DOAnchorPosY(_rectTransform.anchoredPosition.y + upDist, _inDuration).SetEase(_upEase));
+                _seq.Chain(Tween.UIAnchoredPositionY(_rectTransform, _rectTransform.anchoredPosition.y + upDist, _inDuration, _upEase));
             }
-            _seq.Append(_canvasGroup.DOFade(0f, _outDuration).SetEase(_downEase));
-            _seq.OnComplete(OnAnimationComplete);
+            _seq.Chain(Tween.Alpha(_canvasGroup, 0f, _outDuration, _downEase));
+            _seq.OnComplete(OnAnimationComplete, warnIfTargetDestroyed: false);
         }
 
         private void OnAnimationComplete()

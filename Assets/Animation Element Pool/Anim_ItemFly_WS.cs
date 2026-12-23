@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
+using PrimeTween;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -67,6 +67,7 @@ namespace NamPhuThuy.AnimateWithScripts
         private readonly List<Transform> _itemPool = new();
         private readonly List<SpriteRenderer> _itemRenderers = new();
         private readonly List<Vector3[]> _pathBuffers = new();
+        private readonly List<float[]> _lengthBuffers = new();
 
         private int _activeItemCount;
         private int _remainingItems;
@@ -139,7 +140,7 @@ namespace NamPhuThuy.AnimateWithScripts
             KillAutoReturn();
             for (int i = 0; i < _itemPool.Count; i++)
             {
-                _itemPool[i].DOKill(false);
+                Tween.StopAll(onTarget: _itemPool[i]);
                 _itemPool[i].gameObject.SetActive(false);
             }
         }
@@ -187,7 +188,7 @@ namespace NamPhuThuy.AnimateWithScripts
             KillTweens();
             for (int i = 0; i < _itemPool.Count; i++)
             {
-                _itemPool[i].DOKill(false);
+                Tween.StopAll(onTarget: _itemPool[i]);
                 _itemPool[i].gameObject.SetActive(false);
                 _itemPool[i].localScale = Vector3.one;
             }
@@ -208,6 +209,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 _itemPool.Add(t);
                 _itemRenderers.Add(go.GetComponent<SpriteRenderer>());
                 _pathBuffers.Add(new Vector3[PATH_POINT_COUNT]);
+                _lengthBuffers.Add(new float[CatmullRomPathHelper.GetLengthTableSize(PATH_POINT_COUNT)]);
             }
         }
 
@@ -233,14 +235,14 @@ namespace NamPhuThuy.AnimateWithScripts
             float randomScale = Random.Range(SCALE_MIN, SCALE_MAX) * baseScale;
 
             // Pop-in animation
-            var seq = DOTween.Sequence();
-            seq.Append(item.DOScale(randomScale * 1.2f, 0.3f).SetEase(Ease.InOutSine));
-            seq.Append(item.DOScale(randomScale, 0.2f).SetEase(Ease.InOutSine));
+            var seq = Sequence.Create();
+            seq.Chain(Tween.Scale(item, randomScale * 1.2f, 0.3f, Ease.InOutSine));
+            seq.Chain(Tween.Scale(item, randomScale, 0.2f, Ease.InOutSine));
             tweens.Add(seq);
 
             if (index == _activeItemCount - 1)
             {
-                seq.OnComplete(OnAllItemsSpawned);
+                seq.OnComplete(OnAllItemsSpawned, warnIfTargetDestroyed: false);
             }
         }
 
@@ -266,13 +268,17 @@ namespace NamPhuThuy.AnimateWithScripts
             // Swerve path: first 35-45 degrees off the target, then onto it
             var path = _pathBuffers[index];
             FillCurvePath3D(startPos, endPos, height, path);
+            var lengths = _lengthBuffers[index];
+            CatmullRomPathHelper.FillLengthTable(startPos, path, lengths);
 
             float delay = INITIAL_DELAY + _spawnStepDelay * index;
 
-            var seq = DOTween.Sequence();
-            seq.AppendInterval(delay);
-            seq.Append(item.DOPath(path, flightDur, PathType.CatmullRom).SetEase(Ease.InOutSine));
-            seq.OnComplete(() => OnItemArrived(item));
+            var seq = Sequence.Create();
+            seq.ChainDelay(delay);
+            seq.Chain(Tween.Custom(item, 0f, 1f, flightDur,
+                (flyingItem, percent) => flyingItem.position = CatmullRomPathHelper.Evaluate(startPos, path, lengths, percent),
+                Ease.InOutSine));
+            seq.OnComplete(() => OnItemArrived(item), warnIfTargetDestroyed: false);
             tweens.Add(seq);
         }
 
@@ -364,21 +370,16 @@ namespace NamPhuThuy.AnimateWithScripts
                 s_OriginalScales[target] = baseScale;
             }
 
-            target.DOKill(false);
+            Tween.StopAll(onTarget: target);
             target.localScale = baseScale;
 
-            target.DOPunchScale(baseScale * PUNCH_SCALE_MULTIPLIER, PUNCH_DURATION, vibrato: 6, elasticity: 0.5f)
-                .SetTarget(target)
+            TweenHelper.PunchScaleOnce(target, baseScale, baseScale * PUNCH_SCALE_MULTIPLIER, PUNCH_DURATION)
                 .OnComplete(() =>
                 {
                     target.localScale = baseScale;
                     s_OriginalScales.Remove(target);
                     s_LastPunchTime.Remove(target);
-                })
-                .OnKill(() =>
-                {
-                    target.localScale = baseScale;
-                });
+                }, warnIfTargetDestroyed: false);
         }
 
         #endregion

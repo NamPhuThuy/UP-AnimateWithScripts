@@ -5,7 +5,7 @@ Github: https://github.com/NamPhuThuy/UP-AnimateWithScripts
 
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
+using PrimeTween;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -18,7 +18,7 @@ namespace NamPhuThuy.AnimateWithScripts
     {
         #region Private Serializable Fields
 
-        protected readonly List<Tween> tweens = new();
+        protected readonly List<Sequence> tweens = new();
         [SerializeField] protected bool isPlaying;
         
         public bool IsInPool { get; internal set; }
@@ -29,17 +29,14 @@ namespace NamPhuThuy.AnimateWithScripts
         
         protected void KillTweens()
         {
-            for (int i = 0; i < tweens.Count; i++) tweens[i]?.Kill();
+            for (int i = 0; i < tweens.Count; i++) tweens[i].Stop();
             tweens.Clear();
         }
 
         protected void KillAutoReturn()
         {
-            if (_autoReturnTween != null && _autoReturnTween.IsActive())
-            {
-                _autoReturnTween.Kill();
-            }
-            _autoReturnTween = null;
+            _autoReturnTween.Stop();
+            _autoReturnTween = default;
         }
         
         #endregion
@@ -82,7 +79,8 @@ namespace NamPhuThuy.AnimateWithScripts
         protected void StartAutoReturn(float duration)
         {
             KillAutoReturn();
-            _autoReturnTween = DOVirtual.DelayedCall(duration, () => AnimationManager.Ins.Release(this), ignoreTimeScale: false);
+            // Bound to this animation: if it is destroyed first, the release is skipped silently
+            _autoReturnTween = Tween.Delay(this, duration, animation => AnimationManager.Ins.Release(animation), warnIfTargetDestroyed: false);
         }
 
         #endregion

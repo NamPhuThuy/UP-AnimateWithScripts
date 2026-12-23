@@ -1,4 +1,4 @@
-using DG.Tweening;
+using PrimeTween;
 using UnityEngine;
 
 namespace NamPhuThuy.AnimateWithScripts
@@ -26,17 +26,16 @@ namespace NamPhuThuy.AnimateWithScripts
 
         public override void Play()
         {
-            _currentSeq?.Kill();
+            _currentSeq.Stop();
             // transform.localEulerAngles = startAngle;
-            _currentSeq = DOTween.Sequence();
-            _currentSeq.Insert(0, transform.DOLocalRotate(endAngle, duration).SetEase(ease));
-            _currentSeq.Insert(duration, transform.DOLocalRotate(startAngle, duration).SetEase(ease));
-            _currentSeq.SetLoops(-1, LoopType.Yoyo).SetUpdate(true);
+            _currentSeq = Sequence.Create(cycles: -1, cycleMode: Sequence.SequenceCycleMode.Yoyo, useUnscaledTime: true);
+            _currentSeq.Insert(0f, Tween.LocalRotation(transform, endAngle, duration, ease));
+            _currentSeq.Insert(duration, Tween.LocalRotation(transform, startAngle, duration, ease));
         }
 
         public override void Stop()
         {
-            _currentSeq?.Kill();
+            _currentSeq.Stop();
             
             var val = transform.localEulerAngles;
             val.z = _rootAngle;

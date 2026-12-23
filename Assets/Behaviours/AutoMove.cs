@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
+using PrimeTween;
 using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -48,8 +48,8 @@ namespace NamPhuThuy.AnimateWithScripts
 
         public override void Play()
         {
-            _currentSeq?.Kill();
-            _currentSeq = null;
+            _currentSeq.Stop();
+            _currentSeq = default;
 
             if (waypointsLocal == null || waypointsLocal.Count < 2)
             {
@@ -59,28 +59,25 @@ namespace NamPhuThuy.AnimateWithScripts
             // Start at the first waypoint (local-space).
             transform.localPosition = waypointsLocal[0];
 
-            _currentSeq = DOTween.Sequence();
+            _currentSeq = Sequence.Create(cycles: -1, cycleMode: Sequence.SequenceCycleMode.Restart, useUnscaledTime: useUnscaledTime);
 
             for (int i = 1; i < waypointsLocal.Count; i++)
             {
-                _currentSeq.Append(
-                    transform.DOLocalMove(waypointsLocal[i], durationPerSegment).SetEase(ease)
+                _currentSeq.Chain(
+                    Tween.LocalPosition(transform, waypointsLocal[i], durationPerSegment, ease)
                 );
             }
 
             // Close the loop back to the first waypoint.
-            _currentSeq.Append(
-                transform.DOLocalMove(waypointsLocal[0], durationPerSegment).SetEase(ease)
+            _currentSeq.Chain(
+                Tween.LocalPosition(transform, waypointsLocal[0], durationPerSegment, ease)
             );
-
-            _currentSeq.SetLoops(-1, LoopType.Restart);
-            _currentSeq.SetUpdate(useUnscaledTime);
         }
 
         public override void Stop()
         {
-            _currentSeq?.Kill();
-            _currentSeq = null;
+            _currentSeq.Stop();
+            _currentSeq = default;
 
             transform.localPosition = _rootLocalPos;
         }

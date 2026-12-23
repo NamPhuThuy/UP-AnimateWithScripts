@@ -1,5 +1,5 @@
 using System;
-using DG.Tweening;
+using PrimeTween;
 using TMPro;
 using UnityEngine;
 
@@ -102,8 +102,8 @@ namespace NamPhuThuy.AnimateWithScripts
 
         void OnDisable()
         {
-            _seq?.Kill(false);
-            _seq = null;
+            _seq.Stop();
+            _seq = default;
         }
 
         void Reset()
@@ -143,10 +143,10 @@ namespace NamPhuThuy.AnimateWithScripts
 
             gameObject.SetActive(true);
             KillTweens();
-            _seq?.Kill(false);
-            messageText.DOKill(false);
-            _transform.DOKill(false);
-            if (backSprite) backSprite.DOKill(false);
+            _seq.Stop();
+            Tween.StopAll(onTarget: messageText);
+            Tween.StopAll(onTarget: _transform);
+            if (backSprite) Tween.StopAll(onTarget: backSprite);
 
             SetValues();
             PlayAnim();
@@ -191,11 +191,11 @@ namespace NamPhuThuy.AnimateWithScripts
 
         protected override void ResetValues()
         {
-            _seq?.Kill(false);
-            _seq = null;
-            messageText.DOKill(false);
-            _transform.DOKill(false);
-            if (backSprite) backSprite.DOKill(false);
+            _seq.Stop();
+            _seq = default;
+            Tween.StopAll(onTarget: messageText);
+            Tween.StopAll(onTarget: _transform);
+            if (backSprite) Tween.StopAll(onTarget: backSprite);
 
             gameObject.SetActive(false);
             _transform.position = _baseWorldPos;
@@ -230,7 +230,7 @@ namespace NamPhuThuy.AnimateWithScripts
 
         private void PlayAnim()
         {
-            _seq?.Kill(false);
+            _seq.Stop();
 
             float holdTime = currentArgs.isCustomHoldDuration
                 ? currentArgs.customHoldDuration
@@ -263,19 +263,19 @@ namespace NamPhuThuy.AnimateWithScripts
             _transform.localScale = Vector3.zero;
             SetAlpha(1f);
 
-            _seq = DOTween.Sequence().SetUpdate(ignoreTimeScale);
+            _seq = Sequence.Create(useUnscaledTime: ignoreTimeScale);
 
-            _seq.Append(_transform.DOScale(1.1f * _targetScale, 0.7f * _inDuration).SetEase(_inEase));
-            _seq.Append(_transform.DOScale(1f * _targetScale, 0.3f * _inDuration).SetEase(_inEase));
+            _seq.Chain(Tween.Scale(_transform, 1.1f * _targetScale, 0.7f * _inDuration, _inEase));
+            _seq.Chain(Tween.Scale(_transform, 1f * _targetScale, 0.3f * _inDuration, _inEase));
 
-            if (holdTime > 0f) _seq.AppendInterval(holdTime);
+            if (holdTime > 0f) _seq.ChainDelay(holdTime);
 
-            _seq.Append(_transform.DOMoveY(_baseWorldPos.y + upDist, _upDuration).SetEase(_upEase));
-            _seq.Append(_transform.DOScale(1.1f * _targetScale, 0.3f * _downFadeDuration).SetEase(_downEase));
-            _seq.Join(messageText.DOFade(0f, 0.7f * _downFadeDuration));
-            if (backSprite) _seq.Join(backSprite.DOFade(0f, 0.7f * _downFadeDuration));
-            _seq.Append(_transform.DOScale(0f, 0.7f * _downFadeDuration).SetEase(_downEase));
-            _seq.OnComplete(OnAnimationComplete);
+            _seq.Chain(Tween.PositionY(_transform, _baseWorldPos.y + upDist, _upDuration, _upEase));
+            _seq.Chain(Tween.Scale(_transform, 1.1f * _targetScale, 0.3f * _downFadeDuration, _downEase));
+            _seq.Group(Tween.Alpha(messageText, 0f, 0.7f * _downFadeDuration));
+            if (backSprite) _seq.Group(Tween.Alpha(backSprite, 0f, 0.7f * _downFadeDuration));
+            _seq.Chain(Tween.Scale(_transform, 0f, 0.7f * _downFadeDuration, _downEase));
+            _seq.OnComplete(OnAnimationComplete, warnIfTargetDestroyed: false);
         }
 
         private void PlayFloatAnim(float holdTime, float upDist)
@@ -284,15 +284,15 @@ namespace NamPhuThuy.AnimateWithScripts
             SetAlpha(0f);
 
             float totalDuration = _inDuration + holdTime + _downFadeDuration;
-            _seq = DOTween.Sequence().SetUpdate(ignoreTimeScale);
+            _seq = Sequence.Create(useUnscaledTime: ignoreTimeScale);
 
-            _seq.Append(_transform.DOMoveY(_baseWorldPos.y + upDist, totalDuration).SetEase(_upEase));
-            _seq.Insert(0f, messageText.DOFade(1f, _inDuration).SetEase(_inEase));
-            if (backSprite) _seq.Insert(0f, backSprite.DOFade(1f, _inDuration).SetEase(_inEase));
-            _seq.Insert(0f, _transform.DOScale(Vector3.one * _targetScale, _inDuration).SetEase(_inEase));
-            _seq.Insert(_inDuration + holdTime, messageText.DOFade(0f, _downFadeDuration).SetEase(_downEase));
-            if (backSprite) _seq.Insert(_inDuration + holdTime, backSprite.DOFade(0f, _downFadeDuration).SetEase(_downEase));
-            _seq.OnComplete(OnAnimationComplete);
+            _seq.Chain(Tween.PositionY(_transform, _baseWorldPos.y + upDist, totalDuration, _upEase));
+            _seq.Insert(0f, Tween.Alpha(messageText, 1f, _inDuration, _inEase));
+            if (backSprite) _seq.Insert(0f, Tween.Alpha(backSprite, 1f, _inDuration, _inEase));
+            _seq.Insert(0f, Tween.Scale(_transform, Vector3.one * _targetScale, _inDuration, _inEase));
+            _seq.Insert(_inDuration + holdTime, Tween.Alpha(messageText, 0f, _downFadeDuration, _downEase));
+            if (backSprite) _seq.Insert(_inDuration + holdTime, Tween.Alpha(backSprite, 0f, _downFadeDuration, _downEase));
+            _seq.OnComplete(OnAnimationComplete, warnIfTargetDestroyed: false);
         }
 
         private void OnAnimationComplete()

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using DG.Tweening;
+using PrimeTween;
 using UnityEngine;
 
 namespace NamPhuThuy.AnimateWithScripts
@@ -55,18 +55,14 @@ namespace NamPhuThuy.AnimateWithScripts
 
             _rect.anchoredPosition = _restAnchoredPos + waypointOffsets[0];
 
-            _currentSeq = DOTween.Sequence();
+            _currentSeq = Sequence.Create(cycles: -1, cycleMode: Sequence.SequenceCycleMode.Restart, useUnscaledTime: useUnscaledTime);
             for (int i = 1; i < waypointOffsets.Count; i++)
             {
-                _currentSeq.Append(_rect.DOAnchorPos(_restAnchoredPos + waypointOffsets[i], durationPerSegment).SetEase(ease));
+                _currentSeq.Chain(Tween.UIAnchoredPosition(_rect, _restAnchoredPos + waypointOffsets[i], durationPerSegment, ease));
             }
 
             // Close the loop back to the first waypoint.
-            _currentSeq.Append(_rect.DOAnchorPos(_restAnchoredPos + waypointOffsets[0], durationPerSegment).SetEase(ease));
-
-            _currentSeq.SetLoops(-1, LoopType.Restart);
-            _currentSeq.SetUpdate(useUnscaledTime);
-            _currentSeq.SetLink(gameObject);
+            _currentSeq.Chain(Tween.UIAnchoredPosition(_rect, _restAnchoredPos + waypointOffsets[0], durationPerSegment, ease));
         }
 
         public override void Stop()
@@ -80,8 +76,8 @@ namespace NamPhuThuy.AnimateWithScripts
         /// </summary>
         public void HandleSpamClick()
         {
-            _currentSeq?.Kill();
-            _currentSeq = null;
+            _currentSeq.Stop();
+            _currentSeq = default;
             _rect.anchoredPosition = _restAnchoredPos;
         }
 

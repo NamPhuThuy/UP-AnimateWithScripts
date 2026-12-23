@@ -2,7 +2,13 @@
 
 Unity package of ready-made, pooled UI/world animations driven by code: items flying to a counter, toasts, floating stat numbers, popup images, sprite motions, and inspector-driven auto-motions.
 
+## Requirements
+
+PrimeTween 1.5.3 (`com.kyrylokuzyk.primetween`) from npm. The package lists it as a dependency, so the project needs the `com.kyrylokuzyk` scoped registry. The package animates with PrimeTween; scripts that drive it use `using PrimeTween;`.
+
 ## Installation
+
+Project Settings → **Package Manager** → add the scoped registry (`npmjs`, `https://registry.npmjs.org`, scope `com.kyrylokuzyk`), then install the package by git URL as before.
 
 Package Manager → **+** → **Add package from git URL…**:
 
@@ -13,8 +19,22 @@ https://github.com/NamPhuThuy/UP-AnimateWithScripts.git
 Or add it to `Packages/manifest.json`:
 
 ```json
-"com.namphuthuy.animatewithscripts": "https://github.com/NamPhuThuy/UP-AnimateWithScripts.git#1.0.0"
+{
+  "scopedRegistries": [
+    {
+      "name": "npmjs",
+      "url": "https://registry.npmjs.org",
+      "scopes": ["com.kyrylokuzyk"]
+    }
+  ],
+  "dependencies": {
+    "com.kyrylokuzyk.primetween": "1.5.3",
+    "com.namphuthuy.animatewithscripts": "https://github.com/NamPhuThuy/UP-AnimateWithScripts.git"
+  }
+}
 ```
+
+Append `#<commit hash>` to the URL to pin a version.
 
 ## Animations
 
@@ -45,3 +65,4 @@ Add `AutoMove`, `AutoSwing`, `AutoRotate`, `AutoSpin` or `AutoScale` (and their 
 - `AnimationCatalog` — ScriptableObject listing the animation prefabs
 - `IAnimationArgs` — argument structs for each animation
 - `BezierCurveHelper` — Bezier path helpers
+- `CatmullRomPathHelper` — constant-speed Catmull-Rom path used by the item flights

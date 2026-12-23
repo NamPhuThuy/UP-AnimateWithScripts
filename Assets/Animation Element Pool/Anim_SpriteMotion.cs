@@ -1,14 +1,12 @@
 using UnityEngine;
-using DG.Tweening;
+using PrimeTween;
 using System;
-using DG.Tweening.Core;
-using DG.Tweening.Plugins.Options;
 
 namespace NamPhuThuy.AnimateWithScripts
 {
     /// <summary>
     /// A reusable component for animating a sprite. Designed to be used with an object pool.
-    /// It controls movement, fading, and scaling animations using DOTween.
+    /// It controls movement, fading, and scaling animations using PrimeTween.
     /// </summary>
     public class Anim_SpriteMotion : AnimationBase
     {
@@ -40,7 +38,7 @@ namespace NamPhuThuy.AnimateWithScripts
         private void OnDestroy()
         {
             // Final cleanup to prevent any tweens from running after destruction.
-            _sequence?.Kill();
+            _sequence.Stop();
         }
 
         #endregion
@@ -54,8 +52,9 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             interactTransform.position = worldSpaceStartPosi;
 
-            _sequence = DOTween.Sequence();
-            _sequence.AppendInterval(duration).OnComplete(EndFast);
+            _sequence = Sequence.Create();
+            if (duration > 0f) _sequence.ChainDelay(duration);
+            _sequence.OnComplete(EndFast, warnIfTargetDestroyed: false);
 
             switch (motionType)
             {
@@ -132,7 +131,7 @@ namespace NamPhuThuy.AnimateWithScripts
         protected override void ResetValues()
         {
             gameObject.SetActive(false);
-            _sequence?.Kill();
+            _sequence.Stop();
             transform.localScale = Vector3.one;
             spriteRenderer.color = Color.white;
             
@@ -145,7 +144,7 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             // DebugLogger.Log();
             base.EndFast();
-            _sequence?.Kill();
+            _sequence.Stop();
             ResetValues();
         }
 
