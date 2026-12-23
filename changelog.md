@@ -1,3 +1,7 @@
+### [2.0.1] - 2026-12-23
+## Fixed
+- Anim_ItemFly_WS.prefab and "Anim_ItemFly_WS SpriteItem.prefab" have valid, unique GUIDs (one was 31 characters, the other clashed with com.unity.collab-proxy), so Unity no longer ignores them.
+
 ### [2.0.0] - 2026-12-23
 ## Changed
 - Tweens run on PrimeTween 1.5.3 (com.kyrylokuzyk.primetween) instead of DOTween. Install PrimeTween through the npm scoped registry (see README).

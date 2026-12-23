@@ -1,6 +1,6 @@
 {
     "name": "com.namphuthuy.animatewithscripts",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "displayName": "Animate With Scripts",
     "description": "Bunch of Scripts can be used to animate things in Unity",
     "unity": "2021.3",
