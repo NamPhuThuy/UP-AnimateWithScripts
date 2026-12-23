@@ -1,3 +1,11 @@
+### [2.0.2] - 2026-12-23
+## Fixed
+- Anim_ItemFly no longer logs "start posi" on every play.
+- Anim_ItemFly.ResetValues stops the flight (it threw NotImplementedException); EndFast calls it, so the real text comes back with the final value.
+- Anim_ItemFly item sequences belong to the animation: EndFast, Release, limit reuse and a new Play stop them, and they no longer count down the items of the next play.
+- Anim_ItemFly lands on the centre of the target rect, whatever its pivot.
+- ItemFlyArgs.targetText is optional: without it (or without a TextMeshProUGUI on it) the text swap is off; one of targetInteractTransform / targetText is required.
+
 ### [2.0.1] - 2026-12-23
 ## Fixed
 - Anim_ItemFly_WS.prefab and "Anim_ItemFly_WS SpriteItem.prefab" have valid, unique GUIDs (one was 31 characters, the other clashed with com.unity.collab-proxy), so Unity no longer ignores them.

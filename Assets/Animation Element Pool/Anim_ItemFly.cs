@@ -104,12 +104,25 @@ namespace NamPhuThuy.AnimateWithScripts
         {
             if (args is ItemFlyArgs itemFlyArgs)
             {
+                gameObject.SetActive(true); // first activation runs Awake, which builds the item pool
+                // Stop the previous flight first, while its text and items are still the current ones
+                StopFlight();
                 currentArgs = itemFlyArgs;
-                gameObject.SetActive(true);
+                isPlaying = true;
                 SetValues();
-                KillTweens();
                 PlayAnim();
             }
+            else
+            {
+                throw new ArgumentException("Invalid argument type for Anim_ItemFly");
+            }
+        }
+
+        /// <summary>Ends at once: items stop and hide, the real text comes back with the final value. OnComplete is not called.</summary>
+        public override void EndFast()
+        {
+            ResetValues();
+            base.EndFast();
         }
 
         #endregion
@@ -119,12 +132,17 @@ namespace NamPhuThuy.AnimateWithScripts
         protected override void SetValues()
         {
             // COMPONENTS
-            realResourceText = currentArgs.targetText.GetComponent<TextMeshProUGUI>();
+            // targetText is optional: without it (or without a TextMeshProUGUI on it) the fake/real text swap is off
+            realResourceText = currentArgs.targetText ? currentArgs.targetText.GetComponent<TextMeshProUGUI>() : null;
             targetInteractTransform = currentArgs.targetInteractTransform ? currentArgs.targetInteractTransform : null;
             itemSprite = currentArgs.itemSprite ?? itemSprite;
-            
-            
-            targetPosition = currentArgs.targetInteractTransform ? currentArgs.targetInteractTransform.transform.position : currentArgs.targetText.position;
+
+            Transform target = currentArgs.targetInteractTransform ? currentArgs.targetInteractTransform : currentArgs.targetText;
+            if (!target)
+            {
+                throw new ArgumentException("ItemFlyArgs needs targetInteractTransform or targetText: the items fly to it");
+            }
+            targetPosition = GetCenterWorld(target);
             
             // VALUES
             addValue = currentArgs.addValue;
@@ -156,14 +174,51 @@ namespace NamPhuThuy.AnimateWithScripts
             _spawnStepDelay = (_activeItemCount > 1) ? Mathf.Min(spacingBudget / (_activeItemCount - 1), maxStepDelay) : 0f;
             
             transform.position = currentArgs.startPosition;
-            Debug.Log(message:$"start posi: {currentArgs.startPosition}");
             
             EnsurePool(_activeItemCount);
         }
 
         protected override void ResetValues()
         {
-            throw new NotImplementedException();
+            StopFlight();
+            isPlaying = false;
+        }
+
+        /// <summary>
+        /// Stops every item sequence of the current flight and hides the items. If the fake text is shown,
+        /// the real text comes back with the final value (prevValue + addValue).
+        /// </summary>
+        private void StopFlight()
+        {
+            KillTweens();
+            for (int i = 0; i < itemList.Count; i++)
+            {
+                Tween.StopAll(onTarget: itemList[i]);
+                itemList[i].gameObject.SetActive(false);
+            }
+
+            if (IsHaveRealText && fakeResourceText.gameObject.activeSelf)
+            {
+                ShowRealText();
+            }
+        }
+
+        private void ShowRealText()
+        {
+            realResourceText.gameObject.SetActive(true);
+            fakeResourceText.gameObject.SetActive(false);
+            fakeResourceText.transform.SetParent(transform);
+            realResourceText.SetText(NUMBER_FORMAT, prevValue + addValue);
+        }
+
+        /// <summary>Centre of the target: the rect centre for a RectTransform (whatever its pivot), else its position.</summary>
+        private static Vector3 GetCenterWorld(Transform target)
+        {
+            if (target is RectTransform rect)
+            {
+                return rect.TransformPoint(rect.rect.center);
+            }
+            return target.position;
         }
 
         private void CreatePool()
@@ -231,6 +286,7 @@ namespace NamPhuThuy.AnimateWithScripts
             var sequence = Sequence.Create();
             sequence.Chain(Tween.Scale(reward, randomScale * 1.2f, 0.3f, Ease.InOutSine));
             sequence.Chain(Tween.Scale(reward, randomScale, 0.2f, Ease.InOutSine));
+            tweens.Add(sequence);
 
             if (index == _activeItemCount - 1)
             {
@@ -286,6 +342,7 @@ namespace NamPhuThuy.AnimateWithScripts
             seq.Chain(Tween.Custom(reward, 0f, 1f, pathDuration,
                 (item, percent) => item.position = CatmullRomPathHelper.Evaluate(startPosition, path, lengths, percent),
                 Ease.InOutSine));
+            tweens.Add(seq);
             seq.OnComplete(() =>
             {
                 _remainingItems--;
@@ -296,10 +353,7 @@ namespace NamPhuThuy.AnimateWithScripts
                 {
                     if (IsHaveRealText)
                     {
-                        realResourceText.gameObject.SetActive(true);
-                        fakeResourceText.gameObject.SetActive(false);
-                        fakeResourceText.transform.SetParent(transform);
-                        realResourceText.SetText(NUMBER_FORMAT, prevValue + addValue);
+                        ShowRealText();
                     }
                     
                     try 
